@@ -1,78 +1,69 @@
-# DA-VSV | Yttrium-90 voxel S-value kernels
+# DA-VSV | Native 0.1 mm Y-90 dose kernels
 
-**749 kernels · 269 materials · 5 voxel grids · Version 1.0.0**
+**269 materials · 0.1 mm isotropic voxels · GATE Monte Carlo · v2.0.0**
 
-This collection provides Monte Carlo–derived dose kernels for research on
-density-adaptive voxel S values (DA-VSV) in ⁹⁰Y radioembolization.
-Each file gives the response to a uniformly active source voxel in one
-homogeneous material. Choose a grid first, then a material.
+[**Find a material and download a ZIP**](DOWNLOADS.md) · [All release assets](https://github.com/weberhuang312-alt/Y-90-dose-kernel/releases/tag/v2.0.0) · [CSV index](native_index.csv) · [ZIP checksums](NATIVE_SHA256SUMS)
 
-![The central plane of 90Y kernels in lung, muscle and hydroxyapatite](kernels.png)
+Each 3D array gives the voxel S values for a uniformly active **0.1 mm cube** at the origin of a homogeneous medium. The values are stored in **mGy/(MBq·s)**. The library spans material densities from 0.339178 to 2.95348 g/cm³ and supports research on density-adaptive voxel S values (DA-VSV) for ⁹⁰Y dosimetry.
 
-The percentages show the fraction of the total energy in each stored 3D kernel
-deposited within the source voxel. All three images show the central 11 × 11
-pixels with the same color limits. Values below 10⁻⁶ mGy/(MBq·s) appear black.
+![Central planes of the native lung, muscle and hydroxyapatite kernels on the same physical and dose scales](native_planes.png)
+
+The figure shows the central slice of three kernels at the original sampling interval. All three panels use the same logarithmic color scale. Only the display is cropped. Each download contains the full volume.
 
 ## Download
 
-Select a ZIP below and use **Download raw file**. For all five grids, use
-**Code → Download ZIP** on the repository page and extract the outer ZIP once.
-The reader works with the grid archives directly.
+Choose a material in the [download table](DOWNLOADS.md). A ZIP contains a paired MetaImage header and RAW array, their SHA-256 checksums and the data license. Unzip each material into its own folder and keep its two data files together. Open the `.mhd` file with a MetaImage reader or use the Python example below.
 
-| Voxel size, x × y × z (mm) | Materials | Contents |
-|---|---:|---|
-| **[4.42 × 4.42 × 4.42](g442x442x442.zip)** | **269** | Complete cubic library |
-| [2.21 × 2.21 × 4.42](g221x221x442.zip) | 120 | Fine in-plane grid |
-| [4.42 × 4.42 × 2.21](g442x442x221.zip) | 120 | Thin slices |
-| [4.42 × 4.42 × 8.84](g442x442x884.zip) | 120 | Thick slices |
-| [8.84 × 8.84 × 4.42](g884x884x442.zip) | 120 | Coarse in-plane grid |
+| Material IDs | Materials | Array size | Voxel center coordinates on each axis | Uncompressed RAW per material |
+|---|---:|---:|---:|---:|
+| 1–60 | 60 | 1001 × 1001 × 1001 | −50 to +50 mm | 4,012,012,004 bytes |
+| 61–269 | 209 | 501 × 501 × 501 | −25 to +25 mm | 503,006,004 bytes |
 
-The four noncubic grids share the same subset of 120 materials. Search
-[index.csv](index.csv) for an exact grid and material pair. The
-[materials table](materials.csv) gives the density, history count and source
-record for each simulation. The [format notes](FORMAT.md) explain the geometry,
-units, finite-volume conversion, checks and limitations.
+The [release assets](https://github.com/weberhuang312-alt/Y-90-dose-kernel/releases/tag/v2.0.0) total **15.26 GiB** compressed. Allow at least **323 GiB** for all extracted arrays in addition to the ZIPs. GitHub’s **Code → Download ZIP** includes the index and reader. Download the native arrays separately from the release.
 
-## Read a kernel
+## Read one kernel
 
-Place [davsv.py](davsv.py) beside the desired grid ZIP. Use Python 3.9 or
-later with NumPy. This example loads material 73 from the cubic grid.
+Download [muscle material 73](https://github.com/weberhuang312-alt/Y-90-dose-kernel/releases/download/v2.0.0/Y90-0p1mm-073-MuscleGeneral_73.zip), [native.py](native.py) and [native_index.csv](native_index.csv) into the same folder. Run the following with Python 3.9 or later and NumPy.
 
-```python
-from davsv import load
-
-dose, spacing = load(73)
-center = tuple(n // 2 for n in dose.shape)
-print(dose.shape, spacing)            # (11, 11, 11) (4.42, 4.42, 4.42)
-print(float(dose[center]))            # 0.6912801265716553 mGy/(MBq s)
-gy_per_decay = dose.astype("float64") * 1e-9
+```sh
+python native.py 73
 ```
 
-Use `load(1, "g221x221x442")` for lung material 1 on the fine in-plane grid.
-The returned array is in **z, y, x** order and the spacing is in **x, y, z** order.
-You can also unzip each archive separately and read the MHA files with SimpleITK.
+The first run checks the archive, extracts it into a new subfolder and verifies both files against the index. Later runs verify and open the extracted files. The array is memory-mapped read-only so inspecting one plane does not require a full-volume copy.
 
-## Verify the files
+```python
+from native import load
 
-Run `python davsv.py` to check all grid archives beside the script. It verifies
-individual SHA-256 digests, file counts, spacing, dimensions, centering and
-dose values. A complete download should report 269 kernels for the cubic grid
-and 120 for each of four additional grids. [SHA256SUMS](SHA256SUMS) lists
-the checksums of the distributed archives and companion files.
+s, spacing = load(73, "Y90-0p1mm-073-MuscleGeneral_73")
+print(s.shape, spacing)                  # (501, 501, 501) (0.1, 0.1, 0.1)
+print(float(s[250, 250, 250]))           # 1565.1898193359375 mGy/(MBq s)
+central_plane = s[250, :, :]            # [y, x]
+```
 
-## Scope and reuse
+## Geometry and units
 
-The collection covers the finite-voxel kernels. The upstream 0.1-mm volumes
-are referenced by checksum only. There are no patient images, clinical dose
-maps or patient-specific calculations in this release. The kernels are
-research data and have not been validated for individual treatment decisions.
+The RAW array stores little-endian 32-bit floating-point numbers with x varying fastest. MetaImage lists axes in x, y, z order. NumPy indexes the volume as `[z, y, x]`. The center index is 500 or 250 on each axis, using zero-based indexing. The origin is the center of the source voxel.
 
-- **Data and documentation** are licensed under [CC BY-NC 4.0](LICENSE-DATA.md).
-  Credit the creators, link the license and describe changes. Commercial use is excluded.
-- **Python reader** is licensed under [MIT](LICENSE-CODE).
+The stored value equals the accumulated simulated dose in Gy multiplied by 10⁹ and divided by the number of simulated decays. Multiply the stored value by 10⁻⁹ to obtain Gy per decay. For a single source voxel, multiplying by time-integrated activity in MBq·s gives the absorbed dose in mGy. Do not divide by the event count again or normalize the array to unit sum.
 
-Suggested citation
+These are homogeneous responses. Heterogeneous calculations require a material assignment and a target mass model. Changing the header spacing alone does not account for a change in source and target voxel dimensions.
 
-> DA-VSV kernel library contributors (2026). *DA-VSV Y-90 voxel S-value
-> kernels*, version 1.0.0. GitHub.
-> [Release v1.0.0](https://github.com/weberhuang312-alt/Y-90-dose-kernel/releases/tag/v1.0.0).
+## Provenance
+
+The simulations used GATE and the ⁹⁰Y beta spectrum from ICRP Publication 107. Each ZIP preserves the archived 0.1 mm S-value header and array byte for byte. The [index](native_index.csv) records material ID, simulation density, geometry, central S value, event count, file sizes, SHA-256 digests and direct download URL. IDs identify materials in this library and have no fixed correspondence to scanner HU.
+
+- The first 60 simulations used 100,000,000 events each. The other 209 used 99,999,984 each. Use the event count in the index or header. The run label in a source filename is not an event count.
+- GATE statistics files document 239 event counts. For IDs 1–11, 13–30 and 60, the executed scripts, output logs and scheduler records confirm completion of the events before a memory allocation failure during uncertainty processing. Only the dose component was retained for these 30 materials. The index reflects this later verification, while the original headers retain the conversion-time provenance labels.
+- Release checks included file hashes, geometry, finite nonnegative values, the position of the maximum, integrated energy and readback of every compressed volume. These checks establish file integrity and consistency with the archived simulations. They do not establish clinical accuracy.
+
+The release contains no patient images, activity maps, organ masks or uncertainty arrays. These simulated data are intended for research and have not been validated for individual treatment decisions.
+
+## Earlier derived grids
+
+[Version 1.0.0](https://github.com/weberhuang312-alt/Y-90-dose-kernel/tree/v1.0.0) documents the five derived grids. The `g*.zip` archives, `davsv.py`, `index.csv`, `materials.csv`, `kernels.png` and [FORMAT.md](FORMAT.md) in the repository belong to that edition. Use [native_index.csv](native_index.csv) and [native.py](native.py) for the 0.1 mm volumes. [SHA256SUMS](SHA256SUMS) covers repository files. [NATIVE_SHA256SUMS](NATIVE_SHA256SUMS) covers the 269 release ZIPs.
+
+## License and citation
+
+Data, figures and documentation are available under [CC BY-NC 4.0](LICENSE-DATA.md). Give credit, cite the source, link the license and indicate changes. Commercial use is excluded. The Python readers are licensed under [MIT](LICENSE-CODE).
+
+> DA-VSV kernel library contributors (2026). *DA-VSV Y-90 native 0.1 mm S kernels*, version 2.0.0. [GitHub release](https://github.com/weberhuang312-alt/Y-90-dose-kernel/releases/tag/v2.0.0).

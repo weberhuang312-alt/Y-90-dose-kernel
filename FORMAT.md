@@ -1,4 +1,6 @@
-# Reading a DA-VSV kernel
+# Derived voxel grids (v1.0.0)
+
+For the native 0.1 mm release, see the [main README](README.md) and [material downloads](DOWNLOADS.md).
 
 Each ZIP covers one voxel grid. It contains the original compressed MetaImage
 files in `kernels/`, a grid-specific index, a materials table and the data license.
